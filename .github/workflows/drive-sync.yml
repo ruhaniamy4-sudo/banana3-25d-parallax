@@ -15,9 +15,12 @@ jobs:
       - name: Clone and upload all repos
         env:
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
-          GDRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.GDRIVE_SERVICE_ACCOUNT_JSON }}
+          RCLONE_CONFIG_GDRIVE_TYPE: drive
+          RCLONE_CONFIG_GDRIVE_CLIENT_ID: ${{ secrets.GDRIVE_CLIENT_ID }}
+          RCLONE_CONFIG_GDRIVE_CLIENT_SECRET: ${{ secrets.GDRIVE_CLIENT_SECRET }}
+          RCLONE_CONFIG_GDRIVE_TOKEN: ${{ secrets.GDRIVE_TOKEN }}
+          RCLONE_CONFIG_GDRIVE_ROOT_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
         run: |
-          echo "$GDRIVE_SERVICE_ACCOUNT_JSON" > /tmp/sa.json
           for repo in \
             maobao-ai/banana3-25d-parallax \
             heygen-com/hyperframes \
@@ -30,6 +33,6 @@ jobs:
             name=$(basename "$repo")
             echo "=== $repo ==="
             git clone --depth 1 "https://github.com/$repo.git" "/tmp/$name"
-            rclone copy "/tmp/$name" ":drive,service_account_file=/tmp/sa.json,root_folder_id=$DRIVE_FOLDER_ID:$name" \
+            rclone copy "/tmp/$name" "gdrive:$name" \
               --exclude ".git/**" -v
           done
