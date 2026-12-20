@@ -7,12 +7,23 @@ on:
 
 jobs:
   sync:
+    name: sync (${{ matrix.repo }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        repo:
+          - maobao-ai/banana3-25d-parallax
+          - heygen-com/hyperframes
+          - kajisho5/ffmpeg-skill
+          - lemomo-ai/lemo-opuscar
+          - Alisa0808/vox-director
+          - JuneYaooo/rea-video
+          - remotion-dev/remotion
     steps:
       - name: Install rclone
         run: curl https://rclone.org/install.sh | sudo bash
-
-      - name: Clone and upload all repos
+      - name: Clone and upload repo
         env:
           DRIVE_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
           RCLONE_CONFIG_GDRIVE_TYPE: drive
@@ -21,18 +32,10 @@ jobs:
           RCLONE_CONFIG_GDRIVE_TOKEN: ${{ secrets.GDRIVE_TOKEN }}
           RCLONE_CONFIG_GDRIVE_ROOT_FOLDER_ID: ${{ secrets.DRIVE_FOLDER_ID }}
         run: |
-          for repo in \
-            maobao-ai/banana3-25d-parallax \
-            heygen-com/hyperframes \
-            kajisho5/ffmpeg-skill \
-            lemomo-ai/lemo-opuscar \
-            Alisa0808/vox-director \
-            JuneYaooo/rea-video \
-            remotion-dev/remotion
-          do
-            name=$(basename "$repo")
-            echo "=== $repo ==="
-            git clone --depth 1 "https://github.com/$repo.git" "/tmp/$name"
-            rclone copy "/tmp/$name" "gdrive:$name" \
-              --exclude ".git/**" -v
-          done
+          repo="${{ matrix.repo }}"
+          name=$(basename "$repo")
+          echo "=== $repo ==="
+          git clone --depth 1 "https://github.com/$repo.git" "/tmp/$name"
+          rclone copy "/tmp/$name" "gdrive:$name" \
+            --exclude ".git/**" --transfers 16 --checkers 32 \
+            --fast-list --drive-chunk-size 64M --tpslimit 10 --tpslimit-burst 20 -v
